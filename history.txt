@@ -74,13 +74,70 @@ All models follow the scope.md specification:
 - Date hierarchies for time-based models
 - Read-only fields for audit trails
 
+## Phase 3: Availability & Monthly Slot Generation (Completed)
+
+### Availability Management APIs
+- **Availability Serializers**: Created comprehensive serializers for availability blocks with validation
+  - `AvailabilitySerializer`: Full serializer with member details for read operations
+  - `AvailabilityCreateSerializer`: Simplified serializer for creation operations
+- **Availability API Endpoints**:
+  - `GET /api/availability/` - List all availability blocks (with permissions)
+  - `POST /api/availability/` - Create new availability block
+  - `GET /api/availability/{id}/` - Retrieve specific availability block
+  - `PUT /api/availability/{id}/` - Update availability block
+  - `DELETE /api/availability/{id}/` - Delete availability block
+  - `GET /api/members/{member_id}/availability/` - Get availability for specific member
+- **Permission Controls**: Implemented role-based access control ensuring only members or team managers can manage availability
+- **Data Validation**: Added validation to ensure start time is before end time
+
+### Monthly Slot Generation System
+- **Slot Management**: Implemented comprehensive slot generation and management system
+- **Slot Serializers**: Created serializers for slots and assignments with related data
+  - `SlotSerializer`: Includes team information and assignment details
+  - `AssignmentSerializer`: Shows member details and slot information
+  - `MonthlySlotGenerationSerializer`: Validates year/month parameters for slot generation
+- **Slot Generation API**:
+  - `POST /api/teams/{team_id}/slots/generate-month/` - Generate monthly slots for a team
+  - `GET /api/teams/{team_id}/slots/` - List all slots for a team
+  - `GET /api/teams/{team_id}/coverage/` - Get coverage view (green/red status for each day)
+  - `POST /api/slots/{slot_id}/autofill/` - Manager quick assign to a slot
+- **Holiday Detection**: Automatic weekend detection (Saturday/Sunday) as holidays
+- **Duplicate Prevention**: Checks for existing slots before generation to prevent duplicates
+- **Transaction Safety**: Uses database transactions for slot generation to ensure data consistency
+
+### Coverage View Implementation
+- **Coverage API**: Provides green/red status for each day showing assignment coverage
+- **Assignment Tracking**: Shows which member is assigned to each slot and their status
+- **Holiday Handling**: Properly marks holidays and handles coverage accordingly
+- **Query Parameters**: Supports year/month filtering for coverage view
+
+### Manager Quick Assign Feature
+- **Autofill Functionality**: Allows team managers to quickly assign members to slots
+- **Availability Checking**: Excludes members with hard unavailability conflicts
+- **Permission Controls**: Only team managers can use autofill functionality
+- **Conflict Prevention**: Prevents assignment to slots that already have assignments
+
+### API Integration & URL Configuration
+- **API Router Updates**: Integrated new endpoints into the main API router
+- **URL Structure**: Follows RESTful conventions with proper UUID parameter handling
+- **Endpoint Organization**: Logical grouping of availability and scheduling endpoints
+- **Backward Compatibility**: Maintains existing API structure while adding new functionality
+
+### Technical Implementation Details
+- **Database Relationships**: Proper foreign key relationships between slots, teams, and assignments
+- **Date Handling**: Robust date/time handling with timezone awareness
+- **Error Handling**: Comprehensive error responses with appropriate HTTP status codes
+- **Performance**: Efficient queries with proper filtering and ordering
+- **Security**: Role-based permissions and data access controls
+
 ## Next Steps (Future Phases)
-- Phase 3: Availability & Monthly Slot Generation
 - Phase 4: Fair Auto-Roster Algorithm  
 - Phase 5: Swap Flow & Alerts
 - Phase 6: Coverage View & Export
 
 ## Files Modified/Created
+
+### Phase 1 & 2 Files
 - `hirethon_template/users/models.py` - Updated User model
 - `hirethon_template/users/forms.py` - Enhanced signup form with role selection and auto-org creation
 - `hirethon_template/organizations/models.py` - Added Organization and OrganizationInvitation models
@@ -98,6 +155,15 @@ All models follow the scope.md specification:
 - `hirethon_template/swaps/admin.py` - Enhanced admin interface
 - `hirethon_template/alerts/models.py` - Updated Alert model
 - `hirethon_template/alerts/admin.py` - Enhanced admin interface
+
+### Phase 3 Files
+- `hirethon_template/availability/serializers.py` - Created availability serializers with validation
+- `hirethon_template/availability/views.py` - Implemented availability management API endpoints
+- `hirethon_template/availability/urls.py` - Added availability API URL patterns
+- `hirethon_template/scheduling/serializers.py` - Created slot and assignment serializers
+- `hirethon_template/scheduling/views.py` - Implemented slot generation and coverage APIs
+- `hirethon_template/scheduling/urls.py` - Added scheduling API URL patterns
+- `config/api_router.py` - Updated API router to include new endpoints
 
 ## Development Notes
 - All changes maintain backward compatibility where possible
