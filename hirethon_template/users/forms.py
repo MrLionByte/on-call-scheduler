@@ -4,6 +4,9 @@ from django.contrib.auth import forms as admin_forms
 from django.contrib.auth import get_user_model
 from django.forms import EmailField
 from django.utils.translation import gettext_lazy as _
+from django import forms
+from django.db import transaction
+from hirethon_template.users.tasks import create_organization_and_team
 
 User = get_user_model()
 
@@ -35,7 +38,25 @@ class UserSignupForm(SignupForm):
     Default fields will be added automatically.
     Check UserSocialSignupForm for accounts created from social.
     """
+    ROLE_CHOICES = User.ROLE_CHOICES
+    
+    name = forms.CharField(max_length=255)
+    role = forms.ChoiceField(
+            choices=ROLE_CHOICES, 
+            required=True,
+            widget=forms.Select(attrs={'placeholder': _('Role')})
+        )
 
+    def save(self, request):
+        user = super().save(request) 
+        user.name = self.cleaned_data['name']
+        user.role = self.cleaned_data['role']
+        user.save()
+        
+        # Auto-create organization for admins
+        if user.role == 'admin':
+            transaction.on_commit(lambda: create_organization_and_team.delay(user.id))
+        return user
 
 class UserSocialSignupForm(SocialSignupForm):
     """

@@ -87,6 +87,13 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     "hirethon_template.users",
     # Your stuff: custom apps go here
+    "hirethon_template.analytics",
+    "hirethon_template.availability",
+    "hirethon_template.organizations",
+    "hirethon_template.teams",
+    "hirethon_template.scheduling",
+    "hirethon_template.swaps",
+    "hirethon_template.alerts",
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS

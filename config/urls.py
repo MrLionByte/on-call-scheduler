@@ -21,6 +21,16 @@ urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     # User management
     path("users/", include("hirethon_template.users.urls", namespace="users")),
+    
+    # Custom apps
+    path("alerts/", include("hirethon_template.alerts.urls", namespace="alerts")),
+    path("analytics/", include("hirethon_template.analytics.urls", namespace="analytics")),
+    path("availability/", include("hirethon_template.availability.urls", namespace="availability")),
+    path("organizations/", include("hirethon_template.organizations.urls", namespace="organizations")),
+    path("teams/", include("hirethon_template.teams.urls", namespace="teams")),
+    path("scheduling/", include("hirethon_template.scheduling.urls", namespace="scheduling")),
+    path("swaps/", include("hirethon_template.swaps.urls", namespace="swaps")),
+
     path("accounts/", include("allauth.urls")),
     # Your stuff: custom urls includes go here
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

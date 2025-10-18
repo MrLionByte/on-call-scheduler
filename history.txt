@@ -1,0 +1,108 @@
+# Oncall Scheduler MVP - Development History
+
+## Phase 1: Setup & Models (Completed)
+
+### Database Models Implementation
+- **User Model**: Updated to match scope.md requirements with role selection (admin/member), timezone, and organization relationship
+- **Organization Model**: Implemented with UUID primary key, admin foreign key, and unique constraint ensuring one org per admin
+- **Team Model**: Created with organization relationship and proper UUID structure
+- **Member Model**: Implemented with user-team relationship, role selection (member/manager), monthly cap days, rest gap hours, and skills JSON field
+- **Availability Model**: Renamed from AvailabilityBlock, includes member relationship, start/end times, reason, and hard constraint flag
+- **Slot Model**: Created for daily scheduling with team relationship, date fields, holiday flag, and day index
+- **Assignment Model**: One-to-one relationship with slots, includes member assignment and status tracking
+- **SwapRequest Model**: Handles swap requests between members with status tracking and expiration
+- **Alert Model**: Team-based alerts for coverage issues and notifications
+
+### Admin Panel Setup
+- **Organizations Admin**: Added comprehensive admin interface for organizations and invitations
+- **Teams Admin**: Configured admin for teams and members with proper filtering and search
+- **Availability Admin**: Set up admin interface with date hierarchy and member filtering
+- **Scheduling Admin**: Added admin for slots and assignments with team-based filtering
+- **Swaps Admin**: Configured admin for swap requests with status and date filtering
+- **Alerts Admin**: Set up admin interface for team alerts and coverage notifications
+
+## Phase 2: Auth & Organization Logic (Completed)
+
+### Authentication & Role Management
+- **Signup Form Enhancement**: Updated UserSignupForm to include role selection (admin/member)
+- **Auto-Organization Creation**: Implemented automatic organization creation for admin users during signup
+- **Default Team Creation**: Admins automatically get a default team when their organization is created
+
+### Organization Invitation System
+- **Invitation Model**: Created OrganizationInvitation model with email-based invitations, status tracking, and expiration
+- **Invitation API Endpoints**:
+  - `POST /api/orgs/{org_id}/invite/` - Send invitation to member email
+  - `POST /api/orgs/invitations/{invitation_id}/accept/` - Accept organization invitation
+  - `GET /api/orgs/my-invitations/` - Get pending invitations for current user
+- **Invitation Logic**: 
+  - Only organization admins can send invitations
+  - Invitations expire after 7 days
+  - Members are automatically added to default team upon acceptance
+  - Prevents duplicate invitations and admin-to-admin invitations
+
+### API Serializers & Views
+- **Organization Serializers**: Created comprehensive serializers for organizations and invitations
+- **Permission Controls**: Implemented proper permission checks ensuring only admins can create organizations
+- **User Access Control**: Users can only see organizations they own or are invited to
+- **Transaction Safety**: Used database transactions for invitation acceptance to ensure data consistency
+
+### URL Configuration
+- **Organization URLs**: Added RESTful endpoints for organization management and invitations
+- **API Integration**: Properly integrated with Django REST Framework for API functionality
+
+## Technical Implementation Details
+
+### Database Schema Compliance
+All models follow the scope.md specification:
+- UUID primary keys for all new models
+- Proper foreign key relationships with CASCADE deletion
+- Unique constraints for business rules (one org per admin, one membership per user-team)
+- JSON fields for flexible data storage (skills)
+- Proper indexing and ordering for performance
+
+### Security & Validation
+- Role-based access control for organization management
+- Email validation for invitations
+- Expiration handling for time-sensitive operations
+- Transaction safety for critical operations
+- Permission checks at API level
+
+### Admin Interface Features
+- Comprehensive list displays with relevant fields
+- Filtering capabilities for all models
+- Search functionality across related fields
+- Date hierarchies for time-based models
+- Read-only fields for audit trails
+
+## Next Steps (Future Phases)
+- Phase 3: Availability & Monthly Slot Generation
+- Phase 4: Fair Auto-Roster Algorithm  
+- Phase 5: Swap Flow & Alerts
+- Phase 6: Coverage View & Export
+
+## Files Modified/Created
+- `hirethon_template/users/models.py` - Updated User model
+- `hirethon_template/users/forms.py` - Enhanced signup form with role selection and auto-org creation
+- `hirethon_template/organizations/models.py` - Added Organization and OrganizationInvitation models
+- `hirethon_template/organizations/views.py` - Implemented invitation system API endpoints
+- `hirethon_template/organizations/serializers.py` - Created API serializers
+- `hirethon_template/organizations/urls.py` - Added invitation endpoints
+- `hirethon_template/organizations/admin.py` - Enhanced admin interface
+- `hirethon_template/teams/models.py` - Updated Team and Member models
+- `hirethon_template/teams/admin.py` - Enhanced admin interface
+- `hirethon_template/availability/models.py` - Updated Availability model
+- `hirethon_template/availability/admin.py` - Enhanced admin interface
+- `hirethon_template/scheduling/models.py` - Added Slot and Assignment models
+- `hirethon_template/scheduling/admin.py` - Enhanced admin interface
+- `hirethon_template/swaps/models.py` - Updated SwapRequest model
+- `hirethon_template/swaps/admin.py` - Enhanced admin interface
+- `hirethon_template/alerts/models.py` - Updated Alert model
+- `hirethon_template/alerts/admin.py` - Enhanced admin interface
+
+## Development Notes
+- All changes maintain backward compatibility where possible
+- Database migrations will be required for production deployment
+- Email notification system is prepared but not yet implemented (marked as TODO)
+- API endpoints follow RESTful conventions
+- Admin interface provides comprehensive management capabilities
+- All models include proper string representations for admin interface
