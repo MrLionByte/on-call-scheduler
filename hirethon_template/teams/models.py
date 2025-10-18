@@ -37,3 +37,28 @@ class Member(models.Model):
 
     def __str__(self):
         return f"{self.user.name} - {self.team.name} ({self.role})"
+    
+    @property
+    def assigned_days_count(self):
+        """Count the number of assigned days for this member in the current month."""
+        from django.utils import timezone
+        from scheduling.models import Assignment
+        
+        now = timezone.now()
+        return Assignment.objects.filter(
+            member=self,
+            slot__start__year=now.year,
+            slot__start__month=now.month,
+            status__in=['assigned', 'pending_swap']
+        ).count()
+    
+    def get_assigned_days_count_for_month(self, year, month):
+        """Count assigned days for a specific month."""
+        from scheduling.models import Assignment
+        
+        return Assignment.objects.filter(
+            member=self,
+            slot__start__year=year,
+            slot__start__month=month,
+            status__in=['assigned', 'pending_swap']
+        ).count()

@@ -130,8 +130,70 @@ All models follow the scope.md specification:
 - **Performance**: Efficient queries with proper filtering and ordering
 - **Security**: Role-based permissions and data access controls
 
+## Phase 4: Fair Auto-Roster Algorithm (Completed)
+
+### Fair Scheduling Service Implementation
+- **FairSchedulerService**: Comprehensive service class implementing the fair auto-roster algorithm
+- **Equal Distribution Algorithm**: Ensures fair distribution of oncall duties among team members
+- **Redis Distributed Locks**: Prevents race conditions during roster generation using Redis locks
+- **Transaction Safety**: Uses database transactions to ensure data consistency during roster generation
+
+### Advanced Fairness Algorithm Features
+- **Assigned Days Tracking**: Added `assigned_days_count` property to Member model for tracking current month assignments
+- **Monthly Assignment Counting**: `get_assigned_days_count_for_month()` method for specific month tracking
+- **Holiday Rotation**: Fair rotation of holiday assignments among team members
+- **Rest Gap Respect**: Honors member rest gap requirements between assignments
+- **Monthly Cap Compliance**: Respects individual member monthly cap limits
+- **Skills Matching**: Considers member skills for specialized assignments (extensible)
+
+### Fairness Scoring System
+- **Base Score**: Primary factor is assigned days count (lower is better)
+- **Holiday Bonus**: Prefers members with fewer holiday assignments for holiday slots
+- **Cap Penalty**: Heavy penalty for exceeding monthly caps, gradual penalty for approaching limits
+- **Skills Bonus**: Rewards members with required skills for specialized slots
+- **Multi-factor Selection**: Combines all factors for optimal member selection
+
+### Auto-Roster API Endpoints
+- **POST /api/teams/{team_id}/roster/auto/**: Generate fair auto-roster for a team
+  - Manager-only access control
+  - Validates existing slots before generation
+  - Returns detailed results with assignments and alerts
+- **GET /api/teams/{team_id}/roster/fairness/**: Get fairness report for team roster
+  - Shows assignment distribution among members
+  - Calculates fairness score (0-100)
+  - Displays cap utilization for each member
+
+### Enhanced Autofill Functionality
+- **Fair Member Selection**: Updated autofill to use fairness algorithm instead of first-available
+- **Eligibility Checking**: Comprehensive availability and rest gap validation
+- **Conflict Prevention**: Prevents assignment to slots with existing assignments
+- **Manager Permissions**: Only team managers can use autofill functionality
+
+### Availability Conflict Resolution
+- **Hard Unavailability**: Excludes members with hard availability conflicts
+- **Soft Availability**: Considers soft availability for preference-based selection
+- **Rest Gap Validation**: Ensures minimum rest time between assignments
+- **Overlap Detection**: Prevents double-booking during unavailable periods
+
+### Alert System Integration
+- **Unfilled Slot Alerts**: Automatically creates alerts for slots with no eligible members
+- **Coverage Monitoring**: Tracks and reports coverage gaps
+- **Manager Notifications**: Alerts managers to scheduling conflicts and issues
+
+### Fairness Reporting System
+- **Assignment Distribution**: Shows assigned days per member
+- **Fairness Score**: Calculates variance-based fairness score (0-100)
+- **Cap Utilization**: Displays percentage of monthly cap used per member
+- **Historical Tracking**: Month-specific assignment tracking and reporting
+
+### Technical Implementation Details
+- **Service Architecture**: Clean separation of scheduling logic in dedicated service class
+- **Error Handling**: Comprehensive error handling with detailed error messages
+- **Performance Optimization**: Efficient database queries with proper indexing
+- **Scalability**: Redis-based locking for concurrent access handling
+- **Extensibility**: Modular design for easy addition of new fairness factors
+
 ## Next Steps (Future Phases)
-- Phase 4: Fair Auto-Roster Algorithm  
 - Phase 5: Swap Flow & Alerts
 - Phase 6: Coverage View & Export
 
@@ -164,6 +226,12 @@ All models follow the scope.md specification:
 - `hirethon_template/scheduling/views.py` - Implemented slot generation and coverage APIs
 - `hirethon_template/scheduling/urls.py` - Added scheduling API URL patterns
 - `config/api_router.py` - Updated API router to include new endpoints
+
+### Phase 4 Files
+- `hirethon_template/scheduling/services.py` - Created FairSchedulerService with comprehensive fairness algorithm
+- `hirethon_template/scheduling/views.py` - Added auto-roster and fairness report API endpoints
+- `hirethon_template/scheduling/urls.py` - Added auto-roster and fairness report URL patterns
+- `hirethon_template/teams/models.py` - Added assigned_days_count tracking methods to Member model
 
 ## Development Notes
 - All changes maintain backward compatibility where possible
