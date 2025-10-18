@@ -16,6 +16,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 
 from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
 
 
 from hirethon_template.users.api.serializers import LoginSerializer, UserSerializer
@@ -58,7 +59,7 @@ class UserRedirectView(LoginRequiredMixin, RedirectView):
 user_redirect_view = UserRedirectView.as_view()
 
 
-
+@method_decorator(csrf_exempt, name='dispatch')
 class LoginView(APIView):
     """
     Login for a user.
@@ -79,7 +80,7 @@ class LoginView(APIView):
     """
     
     permission_classes = (permissions.AllowAny,)
-    @csrf_exempt
+    
     def post(self, request):
         try:
             serializer = LoginSerializer(data=request.data)
