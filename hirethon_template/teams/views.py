@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from django.http import JsonResponse
-# from .models import Team, TeamMember
+# from .models import Team, Member
 
 
 def team_list(request):

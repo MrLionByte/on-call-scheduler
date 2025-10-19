@@ -85,7 +85,6 @@ THIRD_PARTY_APPS = [
 ]
 
 LOCAL_APPS = [
-    "hirethon_template.users",
     # Your stuff: custom apps go here
     "hirethon_template.analytics",
     "hirethon_template.availability",
@@ -93,7 +92,10 @@ LOCAL_APPS = [
     "hirethon_template.teams",
     "hirethon_template.scheduling",
     "hirethon_template.swaps",
+"hirethon_template.users",
     "hirethon_template.alerts",
+    
+    
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -112,6 +114,7 @@ AUTHENTICATION_BACKENDS = [
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#auth-user-model
 AUTH_USER_MODEL = "users.User"
+
 # https://docs.djangoproject.com/en/dev/ref/settings/#login-redirect-url
 LOGIN_REDIRECT_URL = "users:redirect"
 # https://docs.djangoproject.com/en/dev/ref/settings/#login-url

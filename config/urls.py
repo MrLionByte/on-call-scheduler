@@ -34,7 +34,8 @@ urlpatterns += [
     path("api/", include("config.api_router")),
     # DRF auth token
     path("auth-token/", obtain_auth_token),
-    
+    path("users/", include("hirethon_template.users.urls", namespace="users")),
+
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 
     path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),

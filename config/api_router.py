@@ -16,8 +16,6 @@ urlpatterns = [
     # Include router URLs
     *router.urls,
     
-    path("users/", include("hirethon_template.users.urls", namespace="users")),
-
     # Availability endpoints
     path('availability/', include('hirethon_template.availability.urls')),
     path('members/<uuid:member_id>/availability/', include('hirethon_template.availability.urls')),

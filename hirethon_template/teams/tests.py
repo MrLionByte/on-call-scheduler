@@ -1,6 +1,6 @@
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from .models import Team, TeamMember
+from .models import Team, Member
 
 User = get_user_model()
 
@@ -12,8 +12,7 @@ class TeamModelTest(TestCase):
             email='test@example.com',
             password='testpass123'
         )
-        # Note: In a real test, you'd need to create an Organization object
-        # For now, we'll test the basic structure
+        
         self.team = Team.objects.create(
             name="Test Team",
             description="A test team",
@@ -44,7 +43,7 @@ class TeamMemberModelTest(TestCase):
             description="A test team",
             created_by=self.user
         )
-        self.team_member = TeamMember.objects.create(
+        self.team_member = Member.objects.create(
             team=self.team,
             user=self.user,
             role='lead'

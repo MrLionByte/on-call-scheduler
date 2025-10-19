@@ -279,3 +279,6 @@ hirethon_template/media/
 .env
 .envs/*
 !.envs/.local/
+
+#add ons
+history.txt
