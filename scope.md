@@ -1,7 +1,7 @@
 # 🧭 **Scope: Oncall Scheduler (Django + React)**
 
 **Tech Stack:** Django REST Framework + React + PostgreSQL + Redis + Celery  
-**Goal:** Build a working **monthly auto-roster system** that guarantees exactly **one on-call member per day per team**, with fairness, swaps, and alerts.
+**Goal:** Build a **monthly on-call scheduler** ensuring exactly **one member per day per team**, with fairness, rest-gap checks, swaps, and alerts.
 
 ---
 
@@ -12,13 +12,14 @@ oncall-scheduler/
 ├── backend/
 │   ├── config/
 │   ├── apps/
-│   │   ├── users/             # Auth, JWT, roles (admin/member)
-│   │   ├── organizations/     # Org creation, membership management
-│   │   ├── availability/      # Hard unavailability, preferences
-│   │   ├── scheduling/        # Monthly slot generation, fairness engine
-│   │   ├── swaps/             # Swap flow logic
-│   │   ├── alerts/            # Coverage checks, notifications
-│   │   └── audit/             # Manager logs, overrides
+│   │   ├── users/             # Auth, roles (admin/member)
+│   │   ├── organizations/     # Org creation, membership
+│   │   ├── teams/             # Team + member models
+│   │   ├── availability/      # Hard unavailability (PTO)
+│   │   ├── scheduling/        # Monthly slot generation + GreedyFairnessSchedulerService
+│   │   ├── swaps/             # Swap requests and approvals
+│   │   ├── alerts/            # Coverage checks and alerts
+│   │   └── audit/             # Optional logs for overrides
 │   ├── requirements.txt
 │   ├── Dockerfile
 │   └── docker-compose.yml
@@ -26,213 +27,203 @@ oncall-scheduler/
 
 ---
 
-## 🧩 **Database Schema**
+## 🧩 **Database Schema (Cleaned)**
 
 ### USERS
-- **id**: (Primary key)  
-- **email**: CharField(unique) – Login identity  
-- **name**: CharField – Full name  
-- **timezone**: CharField – Default from browser  
-- **role**: Enum(admin, member) – Determines permissions  
-- **org_id**: FK(Organization, nullable) – User belongs to one org  
-- **created_at**: DateTime  
+- id (PK)
+- email (unique)
+- name
+- timezone
+- role (admin/member)
+- org_id (FK → Organization)
+- created_at
 
 **Rules:**
-- Admins auto-create one organization.  
-- Members can only belong to one organization via invite.  
-- A user cannot be in multiple organizations.
+- Admin auto-creates one organization.  
+- Members can only join one organization via invite.
 
 ---
 
 ### ORGANIZATIONS
-- **id**: UUID (PK)  
-- **name**: CharField – Organization name  
-- **admin**: FK(User) – Owner (role=admin)  
-- **created_at**: DateTime  
-
-**Constraints:**
-- One org per admin (unique constraint on `admin`).
+- id (UUID PK)
+- name
+- admin (FK → User)
+- created_at
 
 ---
 
 ### TEAMS
-- **id**: UUID (PK)  
-- **organization**: FK(Organization)  
-- **name**: CharField  
-- **created_at**: DateTime  
+- id (UUID PK)
+- organization (FK → Organization)
+- name
+- created_at
 
 ---
 
 ### MEMBERS
-- **id**: UUID (PK)  
-- **user**: FK(User)  
-- **team**: FK(Team)  
-- **role**: Enum(member, manager)  
-- **monthly_cap_days**: Integer – Default auto-balanced  
-- **rest_gap_hours**: Integer – Default 24
-- **skills**: JSON – Optional tags  
+- id (UUID PK)
+- user (FK → User)
+- team (FK → Team)
+- role (member/manager)
+- monthly_cap_days (int)
+- rest_gap_hours (int)
+- skills (JSON)
 
 ---
 
 ### AVAILABILITY_BLOCKS
-- **id**: UUID (PK)  
-- **member**: FK(Member)  
-- **start**: DateTime  
-- **end**: DateTime  
-- **reason**: Text – PTO / personal  
-- **hard**: Boolean – If true, never assign  
+- id (UUID PK)
+- member (FK → Member)
+- start
+- end
+- reason (text)
+- hard (boolean)
 
 ---
 
 ### SLOTS
-- **id**: UUID (PK)  
-- **team**: FK(Team)  
-- **start**: Date – Day start  
-- **end**: Date – Day end  
-- **is_holiday**: Boolean  
-- **index**: Integer – Day index (1–31)  
+- id (UUID PK)
+- team (FK → Team)
+- start (date)
+- end (date)
+- is_holiday (boolean)
+- index (1–31)
 
 ---
 
 ### ASSIGNMENTS
-- **id**: UUID (PK)  
-- **slot**: FK(Slot, unique) – One per day  
-- **member**: FK(Member)  
-- **status**: Enum(assigned, pending_swap, forced)  
-- **created_at**: DateTime  
+- id (UUID PK)
+- slot (OneToOne → Slot)
+- member (FK → Member)
+- status (assigned/pending_swap/forced)
+- created_at
 
 ---
 
 ### SWAP_REQUESTS
-- **id**: UUID (PK)  
-- **slot**: FK(Slot)  
-- **requester**: FK(Member)  
-- **target**: FK(Member)  
-- **status**: Enum(pending, accepted, rejected, expired)  
-- **created_at**: DateTime  
-- **resolved_at**: DateTime  
+- id (UUID PK)
+- slot (FK → Slot)
+- requester (FK → Member)
+- target (FK → Member)
+- status (pending/accepted/rejected/expired)
+- created_at
+- resolved_at
 
 ---
 
 ### ALERTS
-- **id**: UUID (PK)  
-- **team**: FK(Team)  
-- **slot**: FK(Slot)  
-- **message**: Text – “Unfilled slot”, “Conflict”  
-- **resolved**: Boolean  
+- id (UUID PK)
+- team (FK → Team)
+- slot (FK → Slot)
+- message (text)
+- resolved (boolean)
 
 ---
 
-## 🔗 **API Endpoints**
+## 🔗 **Key API Endpoints**
 
 ### AUTH & ORG
 ```
-POST /api/auth/signup/                     → Create user (admin/member)
-POST /api/auth/login/                      → JWT login
-GET  /api/users/me/                        → Profile info
-POST /api/orgs/                            → Auto-create org if admin
-POST /api/orgs/{org_id}/invite/            → Invite member (admin only)
-POST /api/orgs/{org_id}/accept/            → Member accepts invite
-GET  /api/orgs/{org_id}/teams/             → List teams
-POST /api/orgs/{org_id}/teams/             → Create team
+POST /api/auth/signup/
+POST /api/auth/login/
+POST /api/orgs/
+POST /api/orgs/{org_id}/invite/
+POST /api/orgs/{org_id}/accept/
+GET  /api/orgs/{org_id}/teams/
+POST /api/orgs/{org_id}/teams/
 ```
 
 ### MEMBERS & AVAILABILITY
 ```
-GET  /api/teams/{team_id}/members/         → List members
-POST /api/members/{id}/availability/       → Add availability block
-GET  /api/members/{id}/availability/       → View blocks
+GET  /api/teams/{team_id}/members/
+POST /api/members/{id}/availability/
+GET  /api/members/{id}/availability/
 ```
 
-### MONTHLY SCHEDULING & AUTO-ROSTER
+### MONTHLY SCHEDULING (Greedy Fairness)
 ```
-POST /api/teams/{team_id}/slots/generate-month/ → Generate monthly slots
-POST /api/teams/{team_id}/roster/auto/          → Auto-assign fair schedule
-GET  /api/teams/{team_id}/coverage/             → Coverage view (green/red)
-POST /api/slots/{slot_id}/autofill/             → Manager quick assign
+POST /api/teams/{team_id}/slots/generate-month/
+POST /api/teams/{team_id}/roster/auto/
+GET  /api/teams/{team_id}/coverage/
+POST /api/slots/{slot_id}/autofill/
 ```
 
 ### SWAPS
 ```
-POST /api/swaps/                           → Create swap request
-POST /api/swaps/{id}/accept/               → Accept & validate swap
-POST /api/swaps/{id}/reject/               → Decline swap
-GET  /api/swaps/?team_id=...               → List swaps for team
+POST /api/swaps/
+POST /api/swaps/{id}/accept/
+POST /api/swaps/{id}/reject/
 ```
 
 ### ALERTS
 ```
-GET  /api/alerts/?team_id=...              → Fetch unresolved alerts
-POST /api/alerts/{id}/resolve/             → Mark resolved
-```
-
-### EXPORTS & AUDIT
-```
-GET  /api/teams/{team_id}/export/csv/      → Download monthly roster as CSV
-GET  /api/teams/{team_id}/audit/           → View action logs
+GET  /api/alerts/?team_id=...
+POST /api/alerts/{id}/resolve/
 ```
 
 ---
 
 ## 🧭 **Project Phases**
 
-### Phase 1 — Setup & Models
-- Initialize Django, DRF, PostgreSQL, Redis, Celery.  
-- Build all database models and migrations.  
-- Setup admin panel.
+### Phase 1 — Setup & Core Models
+- Setup Django + DRF + PostgreSQL + Redis.  
+- Create models for User, Org, Team, Member, and Slot.  
+- Configure Docker and migrations.
 
-### Phase 2 — Auth & Organization Logic
-- Add signup/login with role selection (admin/member).  
-- Admin auto-creates an organization.  
-- Members can only join via invite and accept it.
+### Phase 2 — Auth & Organization
+- Role-based signup/login.  
+- Admin auto-creates an organization; members join via invite.
 
-### Phase 3 — Availability & Monthly Slot Generation
-- Create APIs for setting unavailability and preferences.  
-- Add logic to generate 30/31 daily slots per team.
+### Phase 3 — Availability & Slots
+- Add APIs to mark unavailability.  
+- Generate one slot per day for the month.
 
-### Phase 4 — Fair Auto-Roster Algorithm
-- Assign one member per day ensuring equal distribution.  
-- Exclude unavailable members.  
-- Rotate holidays fairly.
+### Phase 4 — Greedy Fairness Scheduler
+- Implement **GreedyFairnessSchedulerService**.  
+- Assign one member/day ensuring fair load distribution.  
+- Respect unavailability and rest gaps.
 
-### Phase 5 — Swap Flow & Alerts
-- Implement swap creation, validation, and acceptance.  
-- Add coverage alerts for missing slots.  
-- Send email/banner notifications to managers.
+### Phase 5 — Swaps & Alerts
+- Add swap request + validation flow.  
+- Generate alerts for unfilled slots.
 
-### Phase 6 — Coverage View & Export
-- Build React calendar/grid with Tailwind.  
-- Green for filled days, red for unfilled.  
-- Allow CSV/ICS export for schedules.
+### Phase 6 — Coverage View & UI
+- React + Tailwind UI for calendar view.  
+- Green (filled), red (unfilled) slots.  
+- Optional CSV export.
 
 ---
 
-## ⚙️ **Fair Monthly Scheduling Logic**
+## ⚙️ **Greedy Fairness Scheduling Logic**
 
 ```python
-eligible = members.exclude(
-    availability_blocks__overlap=slot
-)
+eligible = [
+    m for m in members 
+    if not Availability.objects.filter(
+        member=m, hard=True, start__lte=slot.start, end__gte=slot.end
+    ).exists()
+]
 
-fairness = sorted(eligible, key=lambda m: m.assigned_days_count)
-chosen = fairness[0]
+eligible.sort(key=lambda m: m.get_assigned_days_count_for_month(year, month))
+chosen = eligible[0] if eligible else None
 
-Assignment.objects.create(slot=slot, member=chosen)
+if chosen:
+    Assignment.objects.create(slot=slot, member=chosen)
 ```
 
-**Key Notes:**
-- Distributes workdays evenly across all members.  
-- Respects PTO, rest gaps, and caps.  
-- Creates alerts if no eligible member found.  
-- Redis lock ensures no race conflicts.
+**Key Behavior:**
+- Fair day distribution among members.  
+- Honors unavailability + rest gaps.  
+- Creates alert for uncovered days.  
+- Uses Redis lock to prevent race conflicts.
 
 ---
 
-## ✅ **Expected MVP Deliverables**
+## ✅ **Expected Deliverables**
 
-- Role-based authentication and organization management.  
-- One organization per admin, one membership per member.  
-- Monthly fair auto-scheduler (1 person/day).  
-- Swaps, alerts, and coverage view in UI.  
-- Responsive Tailwind-based React interface.  
-- Fully Dockerized development environment.
+- One org per admin, one membership per member.  
+- Monthly on-call rotation (1/day).  
+- Fair assignment system (Greedy Heuristic).  
+- Swap + alert system.  
+- React UI + Tailwind calendar.  
+- Dockerized backend and frontend.

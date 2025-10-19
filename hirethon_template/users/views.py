@@ -89,7 +89,7 @@ class LoginView(APIView):
             login(request, user, backend='django.contrib.auth.backends.ModelBackend')
             refresh = RefreshToken.for_user(user)
             access_token = str(refresh.access_token)
-            logger.info('Info', f'{user.username} logged in successfully')
+            logger.info('Info', f'{user.name} logged in successfully')
             response = Response({
                 'user': UserSerializer(self.request.user, context={'request': request}).data,
                 "access": access_token,

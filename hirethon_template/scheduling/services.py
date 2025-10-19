@@ -4,10 +4,10 @@ from django.db import transaction
 from django.utils import timezone
 from datetime import timedelta
 from typing import List, Optional
-from .models import Slot, Assignment
-from teams.models import Member
-from availability.models import Availability
-from alerts.models import Alert
+from hirethon_template.scheduling.models import Slot, Assignment
+from hirethon_template.teams.models import Member
+from hirethon_template.availability.models import Availability
+from hirethon_template.alerts.models import Alert
 
 
 class GreedyFairnessSchedulerService:

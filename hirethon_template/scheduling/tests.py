@@ -1,32 +1,46 @@
-from django.test import TestCase
-from django.contrib.auth import get_user_model
+import pytest
 from django.utils import timezone
-from .models import Schedule
+from django.contrib.auth import get_user_model
+from .models import Slot
+from hirethon_template.teams.models import Team
 
 User = get_user_model()
 
 
-class ScheduleModelTest(TestCase):
-    def setUp(self):
-        self.user = User.objects.create_user(
-            username='testuser',
-            email='test@example.com',
-            password='testpass123'
-        )
-        self.schedule = Schedule.objects.create(
-            user=self.user,
-            title="Test Schedule",
-            description="A test schedule",
-            start_time=timezone.now(),
-            end_time=timezone.now()
-        )
+@pytest.fixture
+def user(db):
+    return User.objects.create_user(
+        username="tes00ser",
+        email="tes00ser@example.com",
+        password="test00s123"
+    )
 
-    def test_schedule_creation(self):
-        self.assertEqual(self.schedule.title, "Test Schedule")
-        self.assertEqual(self.schedule.user, self.user)
-        self.assertTrue(self.schedule.created_at)
-        self.assertTrue(self.schedule.updated_at)
 
-    def test_schedule_str(self):
-        expected = f"Test Schedule - {self.user.username}"
-        self.assertEqual(str(self.schedule), expected)
+@pytest.fixture
+def team(user):
+    return Team.objects.create(
+        name="Test Team",
+        created_by=user
+    )
+
+
+@pytest.fixture
+def slot(team):
+    return Slot.objects.create(
+        team=team,
+        start=timezone.now().date(),
+        end=timezone.now().date(),
+        is_holiday=False,
+        index=1
+    )
+
+
+def test_slot_creation(slot, team):
+    assert slot.team == team
+    assert slot.index == 1
+    assert slot.start is not None
+    assert slot.end is not None
+
+
+def test_slot_str(slot):
+    assert str(slot).startswith(slot.team.name)

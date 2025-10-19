@@ -193,8 +193,113 @@ All models follow the scope.md specification:
 - **Scalability**: Redis-based locking for concurrent access handling
 - **Extensibility**: Modular design for easy addition of new fairness factors
 
+## Phase 5: Swap Flow & Alerts (Completed)
+
+### Team Member Focused Swap System
+- **Swap Request Serializers**: Created React-optimized serializers for team member functionality
+  - `SwapRequestSerializer`: Full serializer with member details and slot information
+  - `SwapRequestCreateSerializer`: Validation for creating swap requests with team member focus
+  - `SwapRequestListSerializer`: Optimized for React frontend with `can_respond` field
+  - `SwapRequestActionSerializer`: Handle accept/reject actions
+- **Team Member Validation**: Advanced validation system ensuring swap eligibility
+  - Assignment verification (requester must be assigned to slot)
+  - Team membership validation (target must be in same team)
+  - Self-swap prevention (cannot swap with yourself)
+  - Conflict detection (no same-day assignments for target)
+  - Rest gap compliance (respects target's rest gap requirements)
+  - Duplicate prevention (no pending swaps for same slot)
+
+### Swap API Endpoints for Team Members
+- **POST /api/swaps/**: Create new swap request
+  - Requires team_id in request data for team member context
+  - Validates requester assignment and target eligibility
+  - Prevents self-swaps and duplicate requests
+  - Team member focused error messages
+- **GET /api/swaps/?team_id=...**: List swaps for team
+  - Shows swaps where user is either requester or target
+  - Filters by team membership for security
+  - Ordered by creation date (newest first)
+  - Includes `can_respond` field for React frontend
+- **GET /api/swaps/{id}/**: Retrieve specific swap request
+  - Access control for requester and target only
+  - Full swap details with member information
+- **POST /api/swaps/{id}/accept/**: Accept swap request
+  - Only target member can accept
+  - Validates swap is still eligible before execution
+  - Executes assignment transfer atomically
+  - Returns updated swap data
+- **POST /api/swaps/{id}/reject/**: Reject swap request
+  - Only target member can reject
+  - Updates status and resolution timestamp
+  - Returns updated swap data
+
+### Team Member Alert System
+- **Alert Serializers**: React-optimized serializers for team member notifications
+  - `AlertSerializer`: Full alert details with team and slot information
+  - `AlertListSerializer`: Optimized for React frontend with priority classification
+  - `AlertResolveSerializer`: Validation for resolving alerts
+  - `AlertSummarySerializer`: Team alert statistics for dashboard
+- **Priority Classification**: Intelligent alert priority system
+  - High priority: Unfilled slots, no eligible members
+  - Medium priority: Conflicts, overlaps
+  - Low priority: General notifications
+- **Alert API Endpoints**:
+  - `GET /api/alerts/?team_id=...`: List unresolved alerts for team
+  - `GET /api/alerts/{id}/`: Retrieve specific alert with permissions
+  - `POST /api/alerts/{id}/resolve/`: Mark alert as resolved (managers only)
+  - `GET /api/alerts/teams/{team_id}/summary/`: Get alert statistics
+
+### React Frontend Integration Features
+- **Context-Aware Serializers**: All serializers include request context for permission checks
+- **Permission Fields**: `can_respond` and `can_resolve` fields for UI state management
+- **Priority Indicators**: Automatic priority classification for alert UI styling
+- **Team Member Focus**: All APIs designed for team member workflow
+- **Error Handling**: User-friendly error messages for React components
+- **Response Optimization**: Minimal data transfer with essential information
+
+### Advanced Swap Logic for Team Members
+- **Eligibility Validation**: Comprehensive pre-swap validation
+  - Checks requester is still assigned to slot
+  - Validates target has no conflicting assignments
+  - Ensures rest gap requirements are met
+  - Prevents double-booking scenarios
+- **Atomic Swap Execution**: Transaction-safe swap processing
+  - Database transactions ensure data consistency
+  - Assignment transfer with status updates
+  - Automatic status tracking (pending → accepted/rejected)
+- **Conflict Resolution**: Intelligent conflict detection
+  - Same-day assignment prevention
+  - Rest gap violation detection
+  - Team membership validation
+  - Assignment status verification
+
+### Comprehensive Pytest Test Suite
+- **Model Tests**: Test SwapRequest and Alert model functionality
+- **API Tests**: Complete test coverage for all endpoints
+- **Validation Tests**: Test swap validation logic with various scenarios
+- **Integration Tests**: End-to-end workflow testing
+- **Permission Tests**: Role-based access control verification
+- **Priority Tests**: Alert priority classification testing
+- **Workflow Tests**: Complete swap and alert lifecycle testing
+
+### Frontend Compatibility Features
+- **RESTful API Design**: Consistent with previous phases
+- **React-Optimized Responses**: Serializers designed for React component consumption
+- **Permission Indicators**: UI state management through permission fields
+- **Error Handling**: Detailed error messages for user feedback
+- **Team Context**: All operations scoped to team membership
+- **Real-time Updates**: Status tracking for live UI updates
+
+### Technical Implementation Details
+- **Database Relationships**: Proper foreign key relationships maintained
+- **Transaction Safety**: Atomic operations for critical swap processes
+- **Permission System**: Role-based access control throughout
+- **Error Handling**: Comprehensive validation and error responses
+- **Performance**: Efficient queries with proper filtering and team scoping
+- **Scalability**: Designed for team-based multi-tenancy
+- **Testing**: Comprehensive pytest coverage for all functionality
+
 ## Next Steps (Future Phases)
-- Phase 5: Swap Flow & Alerts
 - Phase 6: Coverage View & Export
 
 ## Files Modified/Created
@@ -228,10 +333,21 @@ All models follow the scope.md specification:
 - `config/api_router.py` - Updated API router to include new endpoints
 
 ### Phase 4 Files
-- `hirethon_template/scheduling/services.py` - Created FairSchedulerService with comprehensive fairness algorithm
-- `hirethon_template/scheduling/views.py` - Added auto-roster and fairness report API endpoints
-- `hirethon_template/scheduling/urls.py` - Added auto-roster and fairness report URL patterns
-- `hirethon_template/teams/models.py` - Added assigned_days_count tracking methods to Member model
+- `hirethon_template/scheduling/services.py` – Replaced FairSchedulerService with GreedyFairnessSchedulerService, implementing a simplified greedy fairness algorithm that ensures fair day distribution and respects rest gaps.
+- `hirethon_template/scheduling/views.py` – Updated to use GreedyFairnessSchedulerService for monthly auto-roster generation and slot autofill; removed outdated fairness report endpoints.
+- `hirethon_template/scheduling/urls.py` – Cleaned up and aligned URL patterns to support only the essential endpoints for slot generation, coverage view, autofill, and auto-roster.
+- `hirethon_template/teams/models.py` – Retained get_assigned_days_count_for_month() method in Member model for fairness calculations; removed unused scoring logic references.
+
+### Phase 5 Files
+- `hirethon_template/swaps/serializers.py` - Created React-optimized swap serializers for team members
+- `hirethon_template/swaps/views.py` - Implemented team member focused swap APIs with validation
+- `hirethon_template/swaps/urls.py` - Added swap API URL patterns
+- `hirethon_template/swaps/tests.py` - Comprehensive pytest tests for swap functionality
+- `hirethon_template/alerts/serializers.py` - Created React-optimized alert serializers for team members
+- `hirethon_template/alerts/views.py` - Implemented team member focused alert APIs
+- `hirethon_template/alerts/urls.py` - Added alert API URL patterns
+- `hirethon_template/alerts/tests.py` - Comprehensive pytest tests for alert functionality
+- `config/api_router.py` - Updated API router to include swap and alert endpoints
 
 ## Development Notes
 - All changes maintain backward compatibility where possible

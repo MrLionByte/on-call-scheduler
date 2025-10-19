@@ -7,6 +7,10 @@ from django.views import defaults as default_views
 from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.authtoken.views import obtain_auth_token
+from django.urls import path
+from rest_framework_simplejwt.views import (
+    TokenRefreshView,
+)
 
 # Customize admin site
 admin.site.site_header = settings.ADMIN_SITE_HEADER
@@ -20,17 +24,6 @@ urlpatterns = [
     # Django Admin, use {% url 'admin:index' %}
     path(settings.ADMIN_URL, admin.site.urls),
     # User management
-    path("users/", include("hirethon_template.users.urls", namespace="users")),
-    
-    # Custom apps
-    path("alerts/", include("hirethon_template.alerts.urls", namespace="alerts")),
-    path("analytics/", include("hirethon_template.analytics.urls", namespace="analytics")),
-    path("availability/", include("hirethon_template.availability.urls", namespace="availability")),
-    path("organizations/", include("hirethon_template.organizations.urls", namespace="organizations")),
-    path("teams/", include("hirethon_template.teams.urls", namespace="teams")),
-    path("scheduling/", include("hirethon_template.scheduling.urls", namespace="scheduling")),
-    path("swaps/", include("hirethon_template.swaps.urls", namespace="swaps")),
-
     path("accounts/", include("allauth.urls")),
     # Your stuff: custom urls includes go here
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
@@ -41,6 +34,9 @@ urlpatterns += [
     path("api/", include("config.api_router")),
     # DRF auth token
     path("auth-token/", obtain_auth_token),
+    
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+
     path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
     path(
         "api/docs/",
