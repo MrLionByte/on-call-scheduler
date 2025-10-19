@@ -95,6 +95,7 @@ class LoginView(APIView):
                 "access": access_token,
             }, status=status.HTTP_200_OK)
             
+            print("==> "+ str(refresh))
             response.set_cookie(
                 key='refresh',
                 value=str(refresh),
@@ -106,7 +107,7 @@ class LoginView(APIView):
             
             response.set_cookie('ua', request.META.get('HTTP_USER_AGENT', ''))
             response.set_cookie('ip', request.META.get('REMOTE_ADDR', ''))
-
+            print("Response => "+str(response))
             return response
 
         except ValidationError as ve:

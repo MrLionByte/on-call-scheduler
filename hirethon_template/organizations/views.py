@@ -20,14 +20,12 @@ class OrganizationListCreateView(generics.ListCreateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        # Users can only see organizations they own or are invited to
         return Organization.objects.filter(
             Q(admin=self.request.user) | 
             Q(invitations__email=self.request.user.email, invitations__status='accepted')
         ).distinct()
 
     def perform_create(self, serializer):
-        # Only admins can create organizations
         if self.request.user.role != 'admin':
             raise PermissionError("Only admins can create organizations")
         serializer.save(admin=self.request.user)
