@@ -27,6 +27,7 @@ class LoginSerializer(serializers.Serializer):
     def validate(self, attrs):
         email = attrs.get('email')
         password = attrs.get('password')
+        print("Login attempt with email:", email, password)
         
         try:
             user = User.objects.get(email=email)

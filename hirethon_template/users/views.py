@@ -83,6 +83,7 @@ class LoginView(APIView):
     
     def post(self, request):
         try:
+            print("Login attempt with data:", request.data)
             serializer = LoginSerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
             user = serializer.validated_data['user']
@@ -95,7 +96,6 @@ class LoginView(APIView):
                 "access": access_token,
             }, status=status.HTTP_200_OK)
             
-            print("==> "+ str(refresh))
             response.set_cookie(
                 key='refresh',
                 value=str(refresh),
@@ -107,7 +107,6 @@ class LoginView(APIView):
             
             response.set_cookie('ua', request.META.get('HTTP_USER_AGENT', ''))
             response.set_cookie('ip', request.META.get('REMOTE_ADDR', ''))
-            print("Response => "+str(response))
             return response
 
         except ValidationError as ve:
@@ -115,7 +114,6 @@ class LoginView(APIView):
             raise ve
 
         except Exception as e:
-            print("error at :"+ str(e))
             logger.error("Unexpected error during login", extra={'data': str(e)})
             return Response({
                 "error": "internal-error",
