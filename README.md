@@ -1,85 +1,137 @@
-# hirethon-template
+# OnCall Scheduler — Hackathon Build  
 
-Behold My Awesome Project!
+> Built in **24 hours** for the **Hackathon organized by KubeNine and Brototype**.  
+> A full-stack **on-call scheduling system** with fair-duty rotation, auto-schedular, swap requests, and real-time coverage — powered by **Django REST Framework + React + Tailwind + Redis**.
 
 [![Built with Cookiecutter Django](https://img.shields.io/badge/built%20with-Cookiecutter%20Django-ff69b4.svg?logo=cookiecutter)](https://github.com/cookiecutter/cookiecutter-django/)
 [![Black code style](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/ambv/black)
 
-## Settings
+## Overview
 
-Moved to [settings](http://cookiecutter-django.readthedocs.io/en/latest/settings.html).
+The **OnCall Scheduler** helps teams manage fair and automated on-call rotations.  
+It ensures every team member gets an equal number of duty days each month, respecting their unavailability and rest periods.  
 
-## Basic Commands
+### Tech Stack
+- **Backend:** Django REST Framework (DRF), Celery, Redis, PostgreSQL  
+- **Frontend:** React + Tailwind CSS (`on_call_hackathon_frontend/`)  
+- **Containerization:** Docker Compose  
+- **Algorithm:** Greedy Fairness Scheduler for equal workload distribution  
 
-### Setting Up Your Users
+---
 
-- To create a **normal user account**, just go to Sign Up and fill out the form. Once you submit it, you'll see a "Verify Your E-mail Address" page. Go to your console to see a simulated email verification message. Copy the link into your browser. Now the user's email should be verified and ready to go.
+## Project Structure
 
-- To create a **superuser account**, use this command:
+```
+oncall-scheduler/
+├── config              # Django backend base and settings
+├── hirethon_template/              # Django backend (API + business logic)
+│   ├── scheduling/             # Core scheduling logic + GreedyFairnessSchedulerService
+│   ├── teams/                  # Member and team management
+│   ├── availability/           # Unavailability handling
+│   ├── alerts/                 # Missing coverage alerts
+│   └── ...
+│
+├── on_call_hackathon_frontend/     # React + Tailwind UI for calendar & roster view
+│   ├── components/
+│   ├── pages/
+│   ├── api/
+│   └── ...
+│
+├── docker-compose.yml
+└── README.md
+```
 
-      $ python manage.py createsuperuser
+---
 
-For convenience, you can keep your normal user logged in on Chrome and your superuser logged in on Firefox (or similar), so that you can see how the site behaves for both kinds of users.
+## ⚙️ Backend Setup (Django)
 
-### Type checks
+### Create and Run Migrations
+```bash
+python manage.py makemigrations
+python manage.py migrate
+```
 
-Running type checks with mypy:
+### Create a Superuser
+```bash
+python manage.py createsuperuser
+```
 
-    $ mypy hirethon_template
-
-### Test coverage
-
-To run the tests, check your test coverage, and generate an HTML coverage report:
-
-    $ coverage run -m pytest
-    $ coverage html
-    $ open htmlcov/index.html
-
-#### Running tests with pytest
-
-    $ pytest
-
-### Live reloading and Sass CSS compilation
-
-Moved to [Live reloading and SASS compilation](https://cookiecutter-django.readthedocs.io/en/latest/developing-locally.html#sass-compilation-live-reloading).
-
-### Celery
-
-This app comes with Celery.
-
-To run a celery worker:
-
+### Run Celery Worker
 ```bash
 cd hirethon_template
 celery -A config.celery_app worker -l info
 ```
 
-Please note: For Celery's import magic to work, it is important _where_ the celery commands are run. If you are in the same folder with _manage.py_, you should be right.
-
-To run [periodic tasks](https://docs.celeryq.dev/en/stable/userguide/periodic-tasks.html), you'll need to start the celery beat scheduler service. You can start it as a standalone process:
-
+### Run Development Server
 ```bash
-cd hirethon_template
-celery -A config.celery_app beat
+python manage.py runserver
 ```
 
-or you can embed the beat service inside a worker with the `-B` option (not recommended for production use):
+---
 
-```bash
-cd hirethon_template
-celery -A config.celery_app worker -B -l info
+## 💻 Frontend Setup (React)
+
+The frontend lives inside the folder:
+```
+on_call_hackathon_frontend/
 ```
 
-## Deployment
+To run it:
+```bash
+cd on_call_hackathon_frontend
+npm install
+npm run dev
+```
 
-The following details how to deploy this application.
+This launches a **React + Tailwind dashboard** with a monthly calendar view, showing each on-call slot as:
+- **Green** → covered  
+- **Red** → unassigned  
 
-### Docker
+---
 
-#### Building the Base Image
+## 🧠 Algorithm: Greedy Fairness Scheduler
 
-Before running the project with Docker, you need to build the base image first:
+Implemented in  
+`hirethon_template/scheduling/services.py → GreedyFairnessSchedulerService`
 
+**Purpose:**  
+Ensures each team member gets an equal number of on-call days while respecting:
+- Personal unavailability  
+- Minimum rest gaps between shifts  
+- Monthly cap on total assignments  
+
+It follows a **greedy assignment** pattern:
+1. Fetch eligible members for each day.  
+2. Sort them by total assigned days (lowest first).  
+3. Assign the next available member.  
+4. Create alerts for unfilled slots if needed.
+
+---
+
+## 🧪 Testing
+
+Run all tests with:
+```bash
+pytest
+```
+
+Check coverage:
+```bash
+coverage run -m pytest
+coverage html
+open htmlcov/index.html
+```
+
+---
+
+## 🐳 Docker Support
+
+Build and run with Docker:
+```bash
+docker compose up --build
+```
+
+To rebuild the base image:
 ```bash
 docker build -t cookiecutter-django-base:latest -f compose/django/Dockerfile.base .
 ```

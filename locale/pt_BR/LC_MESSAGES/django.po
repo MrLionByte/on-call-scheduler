@@ -303,7 +303,7 @@ msgstr "Usuários"
 
 #: hirethon_template/users/forms.py:24
 #: hirethon_template/users/tests/test_forms.py:36
-msgid "This username has already been taken."
+msgid "This name has already been taken."
 msgstr "Este nome de usuário já foi usado."
 
 #: hirethon_template/users/models.py:15

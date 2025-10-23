@@ -15,9 +15,9 @@ class AlertSerializer(serializers.ModelSerializer):
         model = Alert
         fields = [
             'id', 'team', 'team_name', 'slot', 'slot_date', 'slot_is_holiday',
-            'message', 'resolved', 'can_resolve', 'created_at'
+            'message', 'resolved', 'can_resolve',
         ]
-        read_only_fields = ['id', 'created_at']
+        read_only_fields = ['id']
     
     def get_can_resolve(self, obj):
         """Check if current user can resolve this alert"""
@@ -44,7 +44,7 @@ class AlertListSerializer(serializers.ModelSerializer):
         model = Alert
         fields = [
             'id', 'team', 'team_name', 'slot', 'slot_date', 'slot_is_holiday',
-            'message', 'resolved', 'can_resolve', 'priority', 'created_at'
+            'message', 'resolved', 'can_resolve', 'priority'
         ]
     
     def get_can_resolve(self, obj):

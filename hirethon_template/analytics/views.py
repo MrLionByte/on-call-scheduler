@@ -12,7 +12,7 @@ def analytics_events(request):
     #         {
     #             'id': event.id,
     #             'event_type': event.event_type,
-    #             'user': event.user.username if event.user else None,
+    #             'user': event.user.name if event.user else None,
     #             'event_data': event.event_data,
     #             'ip_address': event.ip_address,
     #             'created_at': event.created_at

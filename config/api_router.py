@@ -21,7 +21,7 @@ urlpatterns = [
     path('members/<uuid:member_id>/availability/', include('hirethon_template.availability.urls')),
     
     # Scheduling endpoints  
-    path('teams/', include('hirethon_template.scheduling.urls')),
+    path('teams/', include('hirethon_template.teams.urls')),
     path('slots/', include('hirethon_template.scheduling.urls')),
     
     # Swap endpoints

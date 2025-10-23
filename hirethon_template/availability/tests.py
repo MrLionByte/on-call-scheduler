@@ -9,7 +9,7 @@ User = get_user_model()
 class AvailabilityModelTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username='testuser',
+            name='testuser',
             email='test@example.com',
             password='testpass123'
         )
@@ -29,5 +29,5 @@ class AvailabilityModelTest(TestCase):
         self.assertTrue(self.availability.updated_at)
 
     def test_availability_str(self):
-        expected = f"{self.user.username} - available ({self.availability.start_time} to {self.availability.end_time})"
+        expected = f"{self.user.name} - available ({self.availability.start_time} to {self.availability.end_time})"
         self.assertEqual(str(self.availability), expected)

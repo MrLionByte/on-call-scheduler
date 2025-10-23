@@ -8,7 +8,7 @@ User = get_user_model()
 class AnalyticsEventModelTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username='testuser',
+            name='testuser',
             email='test@example.com',
             password='testpass123'
         )
@@ -27,7 +27,7 @@ class AnalyticsEventModelTest(TestCase):
         self.assertTrue(self.event.created_at)
 
     def test_analytics_event_str(self):
-        expected = f"schedule_view - {self.user.username} ({self.event.created_at})"
+        expected = f"schedule_view - {self.user.name} ({self.event.created_at})"
         self.assertEqual(str(self.event), expected)
 
 

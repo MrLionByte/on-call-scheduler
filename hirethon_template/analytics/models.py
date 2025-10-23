@@ -29,7 +29,7 @@ class AnalyticsEvent(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        user_str = self.user.username if self.user else 'Anonymous'
+        user_str = self.user.name if self.user else 'Anonymous'
         return f"{self.event_type} - {user_str} ({self.created_at})"
 
 

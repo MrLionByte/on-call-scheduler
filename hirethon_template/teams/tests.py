@@ -8,7 +8,7 @@ User = get_user_model()
 class TeamModelTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username='testuser',
+            name='testuser',
             email='test@example.com',
             password='testpass123'
         )
@@ -34,7 +34,7 @@ class TeamModelTest(TestCase):
 class TeamMemberModelTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username='testuser',
+            name='testuser',
             email='test@example.com',
             password='testpass123'
         )
@@ -57,5 +57,5 @@ class TeamMemberModelTest(TestCase):
         self.assertTrue(self.team_member.joined_at)
 
     def test_team_member_str(self):
-        expected = f"{self.user.username} - {self.team.name} (lead)"
+        expected = f"{self.user.name} - {self.team.name} (lead)"
         self.assertEqual(str(self.team_member), expected)

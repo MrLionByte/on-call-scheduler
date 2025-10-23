@@ -12,7 +12,7 @@ def team_list(request):
     #             'name': team.name,
     #             'description': team.description,
     #             'organization': team.organization.name,
-    #             'created_by': team.created_by.username,
+    #             'created_by': team.created_by.name,
     #             'created_at': team.created_at,
     #             'updated_at': team.updated_at
     #         }
@@ -36,7 +36,7 @@ def team_members(request, team_id):
     #         'members': [
     #             {
     #                 'id': member.id,
-    #                 'user': member.user.username,
+    #                 'user': member.user.name,
     #                 'role': member.role,
     #                 'joined_at': member.joined_at
     #             }
